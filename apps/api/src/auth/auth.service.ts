@@ -8,7 +8,6 @@ import { JwtService } from "@nestjs/jwt";
 import { AccountStatus } from "@prisma/client";
 import * as argon2 from "argon2";
 import { createHash, randomBytes } from "crypto";
-import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   AcceptInvitationDto,
@@ -22,8 +21,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
-    private readonly config: ConfigService,
-    private readonly mail: MailService
+    private readonly config: ConfigService
   ) {}
 
   private hashToken(token: string): string {
@@ -105,8 +103,10 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
+    const email = dto.email.toLowerCase().trim();
+    const password = dto.password.trim();
     const user = await this.prisma.user.findUnique({
-      where: { email: dto.email.toLowerCase().trim() },
+      where: { email },
       include: { roles: { include: { role: true } } },
     });
     if (!user?.passwordHash) {
@@ -115,7 +115,7 @@ export class AuthService {
     if (user.status !== AccountStatus.ACTIVE) {
       throw new UnauthorizedException("Invalid email or password");
     }
-    const ok = await argon2.verify(user.passwordHash, dto.password);
+    const ok = await argon2.verify(user.passwordHash, password);
     if (!ok) throw new UnauthorizedException("Invalid email or password");
 
     await this.prisma.user.update({
@@ -168,7 +168,7 @@ export class AuthService {
       throw new BadRequestException("Invitation has expired");
     }
 
-    const passwordHash = await argon2.hash(dto.password, {
+    const passwordHash = await argon2.hash(dto.password.trim(), {
       type: argon2.argon2id,
     });
 
@@ -191,64 +191,21 @@ export class AuthService {
   }
 
   /**
-   * Always returns ok (no email enumeration). Sends mail only if account exists.
+   * Self-service forgot/reset is locked (Coming soon).
+   * Admins set passwords from the Users dashboard — that hash is the login source of truth.
    */
-  async forgotPassword(dto: ForgotPasswordDto) {
-    const email = dto.email.toLowerCase().trim();
-    const user = await this.prisma.user.findUnique({ where: { email } });
-    if (user?.passwordHash && user.status === AccountStatus.ACTIVE) {
-      const raw = randomBytes(32).toString("hex");
-      const hours = Number(this.config.get("PASSWORD_RESET_TTL_HOURS") ?? 2);
-      await this.prisma.passwordResetToken.create({
-        data: {
-          userId: user.id,
-          tokenHash: this.hashToken(raw),
-          expiresAt: new Date(Date.now() + Math.max(1, hours) * 3600_000),
-        },
-      });
-      const appUrl = (
-        this.config.get<string>("APP_URL") ?? "http://localhost:3000"
-      ).replace(/\/$/, "");
-      const resetLink = `${appUrl}/reset-password?token=${raw}`;
-      await this.mail.sendPasswordReset({
-        fullName: user.fullName,
-        email: user.email,
-        resetLink,
-      });
-    }
+  async forgotPassword(_dto: ForgotPasswordDto) {
     return {
       ok: true,
       message:
-        "If that email is registered, a password reset link has been sent.",
+        "Forgot password is coming soon. Ask your admin to set a new password from the dashboard.",
     };
   }
 
-  async resetPassword(dto: ResetPasswordDto) {
-    const tokenHash = this.hashToken(dto.token);
-    const row = await this.prisma.passwordResetToken.findFirst({
-      where: { tokenHash, usedAt: null },
-    });
-    if (!row || row.expiresAt.getTime() < Date.now()) {
-      throw new BadRequestException("Invalid or expired reset token");
-    }
-
-    const passwordHash = await argon2.hash(dto.password, {
-      type: argon2.argon2id,
-    });
-
-    await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id: row.userId },
-        data: { passwordHash },
-      }),
-      this.prisma.passwordResetToken.update({
-        where: { id: row.id },
-        data: { usedAt: new Date() },
-      }),
-    ]);
-    await this.revokeUserRefreshTokens(row.userId);
-
-    return { ok: true, message: "Password updated. You can sign in now." };
+  async resetPassword(_dto: ResetPasswordDto) {
+    throw new BadRequestException(
+      "Self-service password reset is locked. Ask an admin to set a new password from the Users dashboard."
+    );
   }
 
   async me(userId: string) {

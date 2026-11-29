@@ -533,7 +533,7 @@ function UsersPageInner() {
               </Button>
             </div>
             <p className="text-xs text-slate-500">
-              Blank password = invitation email. Set password for instant login.
+              Blank = invitation email. Set password (min 8) for instant login — backend stores it as the login password.
             </p>
           </div>
           <div className="space-y-1.5">

@@ -471,7 +471,13 @@ export default function UserProfilePage() {
         batchId: form.batchId.trim() || null,
         courseIds: form.courseIds,
       };
-      if (form.password.trim()) body.password = form.password.trim();
+      if (form.password.trim()) {
+        if (form.password.trim().length < 8) {
+          show("Password must be at least 8 characters", "error");
+          return;
+        }
+        body.password = form.password.trim();
+      }
       if (form.accountType === "STUDENT") {
         const monthly = Number(form.monthlyFee);
         const total = Number(form.totalCourseFee);
@@ -496,7 +502,11 @@ export default function UserProfilePage() {
         method: "PATCH",
         body: JSON.stringify(body),
       });
-      show("User saved");
+      show(
+        body.password
+          ? "User saved. New password is active — share it with the user for login."
+          : "User saved"
+      );
       setEditing(false);
       setForm((f) => ({ ...f, password: "" }));
       // Reload profile
@@ -808,7 +818,12 @@ export default function UserProfilePage() {
               </>
             ) : null}
             <div className="space-y-1.5">
-              <Label>New password (optional)</Label>
+              <Label>Set login password (optional)</Label>
+              <p className="text-xs text-slate-500">
+                Backend stores this hash as the only login password. Give the
+                same value to the user — they can sign in immediately (min 8
+                chars). Leave blank to keep the current password.
+              </p>
               <div className="flex gap-2">
                 <Input
                   type={showPassword ? "text" : "password"}
@@ -1119,8 +1134,9 @@ export default function UserProfilePage() {
             <div className="mt-4 border-t border-slate-100 pt-4">
               <p className="mb-1 text-sm font-medium text-slate-800">Password</p>
               <p className="mb-2 text-xs text-slate-500">
-                Stored passwords cannot be viewed. Generate a temporary one to
-                share with the user (shown once).
+                Stored passwords cannot be viewed. Edit the user to set a known
+                password, or generate a temporary one (shown once) — either
+                becomes the backend login password immediately.
               </p>
               <Button
                 type="button"

@@ -133,19 +133,9 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
-  Future<void> _forgot(BuildContext context) async {
-    final email = _email.text.trim();
-    if (email.isEmpty) {
-      context.read<UiProvider>().showSnack(
-            'Enter your email first',
-            tone: AppSnackTone.warning,
-          );
-      return;
-    }
-    final msg = await context.read<AuthProvider>().requestPasswordReset(email);
-    if (!context.mounted) return;
+  void _forgotComingSoon(BuildContext context) {
     context.read<UiProvider>().showSnack(
-          msg ?? 'Check your email for a reset link',
+          'Forgot password — Coming soon. Ask your admin to set a new password.',
           tone: AppSnackTone.info,
         );
   }
@@ -408,7 +398,7 @@ class _LoginScreenState extends State<LoginScreen>
                                       child: TextButton(
                                         onPressed: busy
                                             ? null
-                                            : () => _forgot(context),
+                                            : () => _forgotComingSoon(context),
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 4,
@@ -419,7 +409,7 @@ class _LoginScreenState extends State<LoginScreen>
                                               MaterialTapTargetSize.shrinkWrap,
                                         ),
                                         child: const Text(
-                                          'Forgot password?',
+                                          'Forgot password? (Coming soon)',
                                           style: TextStyle(
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w600,

@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,7 +20,7 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      await loginAdmin(email.trim(), password);
+      await loginAdmin(email.trim(), password.trim());
       router.replace("/");
     } catch (err) {
       const raw = err instanceof Error ? err.message : "Sign-in failed";
@@ -75,12 +74,12 @@ export default function LoginPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <Label htmlFor="password">Password</Label>
-                <Link
-                  href="/reset-password"
-                  className="text-xs font-medium text-blue-600 hover:underline"
+                <span
+                  className="cursor-default text-xs font-medium text-slate-400"
+                  title="Self-service reset is locked. Set passwords from the Users dashboard."
                 >
-                  Forgot password?
-                </Link>
+                  Forgot password? (Coming soon)
+                </span>
               </div>
               <Input
                 id="password"

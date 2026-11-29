@@ -464,6 +464,14 @@ export class UsersService {
         },
         data: { revokedAt: new Date() },
       });
+      await tx.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      await tx.passwordResetToken.updateMany({
+        where: { userId, usedAt: null },
+        data: { usedAt: new Date() },
+      });
     });
 
     try {
@@ -943,13 +951,19 @@ export class UsersService {
         ? { connect: { id: dto.batchId } }
         : { disconnect: true };
     }
-    if (dto.password?.trim()) {
-      data.passwordHash = await argon2.hash(dto.password.trim(), {
+    const passwordPlain = dto.password?.trim() || "";
+    const passwordChanged = passwordPlain.length > 0;
+    if (passwordChanged) {
+      if (passwordPlain.length < 8) {
+        throw new BadRequestException("Password must be at least 8 characters");
+      }
+      data.passwordHash = await argon2.hash(passwordPlain, {
         type: argon2.argon2id,
       });
+      // Admin-set password is the login source of truth — activate so sign-in works.
       if (existing.status !== AccountStatus.ACTIVE) {
         data.status = AccountStatus.ACTIVE;
-        data.activatedAt = new Date();
+        data.activatedAt = existing.activatedAt ?? new Date();
       }
     }
 
@@ -967,6 +981,22 @@ export class UsersService {
     }
 
     await this.prisma.user.update({ where: { id }, data });
+
+    if (passwordChanged) {
+      // Drop old sessions + open invites/reset tokens so the new password is authoritative.
+      await this.prisma.refreshToken.updateMany({
+        where: { userId: id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      await this.prisma.invitation.updateMany({
+        where: { userId: id, usedAt: null, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      await this.prisma.passwordResetToken.updateMany({
+        where: { userId: id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+    }
 
     if (dto.courseIds !== undefined) {
       const wanted = Array.from(

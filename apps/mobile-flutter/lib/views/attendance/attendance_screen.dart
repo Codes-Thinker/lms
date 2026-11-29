@@ -208,7 +208,7 @@ class _AttendanceScreenState extends State<AttendanceScreen>
                             ? '${attendance.distanceFromOffice}m away, ${attendance.geofenceRadius}m radius'
                             : attendance.hasGpsFix
                                 ? 'Location updating…'
-                                : 'Enable GPS + Allow all the time for background alerts',
+                                : 'Enable GPS + allow location while using the app',
                         style: const TextStyle(
                           color: AppColors.muted,
                           fontSize: 12,
@@ -240,7 +240,7 @@ class _AttendanceScreenState extends State<AttendanceScreen>
           ),
           const SizedBox(height: 8),
           const Text(
-            'Check-in only inside the office geofence. Background alerts need Location = Allow all the time. Check out anytime. Auto check-out runs at shift end (Asia/Karachi).',
+            'Check-in only inside the office geofence (location while using the app). Check out anytime. Auto check-out runs at shift end (Asia/Karachi).',
             style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.35),
           ),
           const SizedBox(height: 20),

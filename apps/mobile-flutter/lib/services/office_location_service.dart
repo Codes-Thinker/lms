@@ -13,7 +13,7 @@ import 'push_notification_service.dart';
 /// - Local haversine for stable UI (works offline once config cached)
 /// - Arrival local tray + API once/day
 /// - Exit while checked-in: local tray + API
-/// - Android foreground service so tracking can continue in background
+/// - While-in-use location only (no background / location FGS — Play video declarations)
 class OfficeLocationService {
   OfficeLocationService._();
   static final OfficeLocationService instance = OfficeLocationService._();
@@ -43,7 +43,7 @@ class OfficeLocationService {
         state == AppLifecycleState.inactive;
   }
 
-  Future<bool> ensurePermission({bool requestAlways = true}) async {
+  Future<bool> ensurePermission({bool requestAlways = false}) async {
     final enabled = await Geolocator.isLocationServiceEnabled();
     if (!enabled) return false;
 
@@ -55,7 +55,8 @@ class OfficeLocationService {
         perm == LocationPermission.deniedForever) {
       return false;
     }
-    // Background reminders need "Always" when the OS allows it.
+    // "Always"/background location is not requested — Play Console requires a
+    // YouTube walkthrough for ACCESS_BACKGROUND_LOCATION. While-in-use + FGS is enough.
     if (requestAlways && perm == LocationPermission.whileInUse) {
       final always = await Geolocator.requestPermission();
       return always != LocationPermission.denied &&
@@ -75,13 +76,6 @@ class OfficeLocationService {
         // Higher filter = less GPS jitter / UI blink at the fence edge.
         distanceFilter: 15,
         intervalDuration: const Duration(seconds: 20),
-        foregroundNotificationConfig: const ForegroundNotificationConfig(
-          notificationTitle: "Code's Thinker · Office tracking",
-          notificationText:
-              'Tracking office geofence for attendance reminders',
-          notificationChannelName: 'Office location',
-          enableWakeLock: true,
-        ),
       );
     }
     if (!kIsWeb && Platform.isIOS) {
@@ -90,7 +84,7 @@ class OfficeLocationService {
         distanceFilter: 15,
         activityType: ActivityType.other,
         pauseLocationUpdatesAutomatically: false,
-        showBackgroundLocationIndicator: true,
+        showBackgroundLocationIndicator: false,
       );
     }
     return const LocationSettings(
