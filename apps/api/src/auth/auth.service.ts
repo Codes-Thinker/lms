@@ -7,10 +7,12 @@ import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { AccountStatus } from "@prisma/client";
 import * as argon2 from "argon2";
-import { createHash, randomBytes } from "crypto";
+import { createHash, randomBytes, randomInt } from "crypto";
+import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   AcceptInvitationDto,
+  ChangePasswordDto,
   ForgotPasswordDto,
   LoginDto,
   ResetPasswordDto,
@@ -21,7 +23,8 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
-    private readonly config: ConfigService
+    private readonly config: ConfigService,
+    private readonly mail: MailService
   ) {}
 
   private hashToken(token: string): string {
@@ -35,6 +38,11 @@ export class AuthService {
   private refreshTtlMs(): number {
     const days = Number(this.config.get("REFRESH_TOKEN_DAYS") ?? 14);
     return Math.max(1, days) * 24 * 60 * 60 * 1000;
+  }
+
+  private passwordResetTtlMs(): number {
+    const hours = Number(this.config.get("PASSWORD_RESET_TTL_HOURS") ?? 2);
+    return Math.max(0.25, hours) * 60 * 60 * 1000;
   }
 
   private async issueRefreshToken(userId: string): Promise<string> {
@@ -134,7 +142,6 @@ export class AuthService {
     if (!row || row.revokedAt || row.expiresAt.getTime() < Date.now()) {
       throw new UnauthorizedException("Invalid or expired refresh token");
     }
-    // Rotate: revoke old, issue new pair
     await this.prisma.refreshToken.update({
       where: { id: row.id },
       data: { revokedAt: new Date() },
@@ -191,21 +198,146 @@ export class AuthService {
   }
 
   /**
-   * Self-service forgot/reset is locked (Coming soon).
-   * Admins set passwords from the Users dashboard — that hash is the login source of truth.
+   * Always returns the same message (no email enumeration).
+   * Sends a 6-digit code via Gmail/SMTP when the account exists.
    */
-  async forgotPassword(_dto: ForgotPasswordDto) {
-    return {
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const email = dto.email.toLowerCase().trim();
+    const generic = {
       ok: true,
       message:
-        "Forgot password is coming soon. Ask your admin to set a new password from the dashboard.",
+        "If that email is registered, a reset code was sent. Check your inbox (and spam).",
+    };
+
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user?.passwordHash || user.status !== AccountStatus.ACTIVE) {
+      return generic;
+    }
+
+    const code = String(randomInt(100000, 999999));
+    const tokenHash = this.hashToken(code);
+    const expiresAt = new Date(Date.now() + this.passwordResetTtlMs());
+
+    await this.prisma.passwordResetToken.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+    await this.prisma.passwordResetToken.create({
+      data: { userId: user.id, tokenHash, expiresAt },
+    });
+
+    const appUrl = (
+      this.config.get<string>("APP_URL") ?? "https://www.codesthinkerlms.site"
+    ).replace(/\/$/, "");
+    const resetLink = `${appUrl}/reset-password?email=${encodeURIComponent(email)}`;
+
+    try {
+      await this.mail.sendPasswordReset({
+        fullName: user.fullName,
+        email: user.email,
+        resetCode: code,
+        resetLink,
+        expiresHours: Number(this.config.get("PASSWORD_RESET_TTL_HOURS") ?? 2),
+      });
+    } catch (e) {
+      // Don't leak mail failures to clients.
+      console.error("Password reset mail failed:", e);
+    }
+
+    return generic;
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const email = dto.email.toLowerCase().trim();
+    const code = dto.code.trim();
+    const password = dto.password.trim();
+    const tokenHash = this.hashToken(code);
+
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      throw new BadRequestException("Invalid or expired reset code");
+    }
+
+    const row = await this.prisma.passwordResetToken.findFirst({
+      where: {
+        userId: user.id,
+        tokenHash,
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!row) {
+      throw new BadRequestException("Invalid or expired reset code");
+    }
+
+    const passwordHash = await argon2.hash(password, {
+      type: argon2.argon2id,
+    });
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash,
+          status: AccountStatus.ACTIVE,
+          activatedAt: user.activatedAt ?? new Date(),
+        },
+      }),
+      this.prisma.passwordResetToken.update({
+        where: { id: row.id },
+        data: { usedAt: new Date() },
+      }),
+      this.prisma.passwordResetToken.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+      this.prisma.refreshToken.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+
+    return {
+      ok: true,
+      message: "Password updated. You can sign in with your new password.",
     };
   }
 
-  async resetPassword(_dto: ResetPasswordDto) {
-    throw new BadRequestException(
-      "Self-service password reset is locked. Ask an admin to set a new password from the Users dashboard."
-    );
+  /** Logged-in user: verify current password, set a new one. */
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const current = dto.currentPassword.trim();
+    const next = dto.newPassword.trim();
+    if (current === next) {
+      throw new BadRequestException(
+        "New password must be different from the current password"
+      );
+    }
+
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+    });
+    if (!user.passwordHash) {
+      throw new BadRequestException("No password set on this account");
+    }
+    const ok = await argon2.verify(user.passwordHash, current);
+    if (!ok) {
+      throw new BadRequestException("Current password is incorrect");
+    }
+
+    const passwordHash = await argon2.hash(next, { type: argon2.argon2id });
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { passwordHash },
+      }),
+      this.prisma.passwordResetToken.updateMany({
+        where: { userId, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+    ]);
+
+    return { ok: true, message: "Password changed successfully" };
   }
 
   async me(userId: string) {

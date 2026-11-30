@@ -180,6 +180,8 @@ export default function UserProfilePage() {
   const [saving, setSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [tempPassword, setTempPassword] = useState<string | null>(null);
+  /** Password admin just set — show once so they can share it (never stored in DB). */
+  const [sharedPassword, setSharedPassword] = useState<string | null>(null);
   const [tempBusy, setTempBusy] = useState(false);
   const [inviteBusy, setInviteBusy] = useState(false);
   const [hoursPeriod, setHoursPeriod] = useState<"today" | "week" | "month">(
@@ -502,11 +504,17 @@ export default function UserProfilePage() {
         method: "PATCH",
         body: JSON.stringify(body),
       });
-      show(
-        body.password
-          ? "User saved. New password is active — share it with the user for login."
-          : "User saved"
-      );
+      const justSet =
+        typeof body.password === "string" ? String(body.password) : "";
+      if (justSet) {
+        setSharedPassword(justSet);
+        setTempPassword(null);
+        show(
+          "User saved. Copy the password below and share it — it will not be shown again."
+        );
+      } else {
+        show("User saved");
+      }
       setEditing(false);
       setForm((f) => ({ ...f, password: "" }));
       // Reload profile
@@ -1134,9 +1142,12 @@ export default function UserProfilePage() {
             <div className="mt-4 border-t border-slate-100 pt-4">
               <p className="mb-1 text-sm font-medium text-slate-800">Password</p>
               <p className="mb-2 text-xs text-slate-500">
-                Stored passwords cannot be viewed. Edit the user to set a known
-                password, or generate a temporary one (shown once) — either
-                becomes the backend login password immediately.
+                Passwords are encrypted — they can never be viewed later on this
+                page. To tell a user their login: click{" "}
+                <strong>Edit user</strong>, type a new password (min 8), Save —
+                then copy it from the yellow box. Or generate a temporary
+                password (shown once). App login: use matching type (Student /
+                Intern / Staff).
               </p>
               <Button
                 type="button"
@@ -1147,6 +1158,41 @@ export default function UserProfilePage() {
               >
                 {tempBusy ? "Generating…" : "Generate temporary password"}
               </Button>
+              {sharedPassword ? (
+                <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm">
+                  <p className="font-semibold text-emerald-900">
+                    New password active — copy and share with the user now
+                  </p>
+                  <p className="mt-1 text-xs text-emerald-800">
+                    This will not appear again after you dismiss. Login email:{" "}
+                    {u.email}
+                  </p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <code className="rounded bg-white px-2 py-1 font-mono text-slate-900">
+                      {sharedPassword}
+                    </code>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(sharedPassword);
+                        show("Copied");
+                      }}
+                    >
+                      Copy
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setSharedPassword(null)}
+                    >
+                      Dismiss
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
               {tempPassword ? (
                 <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
                   <p className="font-semibold text-amber-900">

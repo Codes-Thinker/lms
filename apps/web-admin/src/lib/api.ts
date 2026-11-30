@@ -127,7 +127,8 @@ export async function api<T = unknown>(
     const onAuth =
       path.includes("/auth/login") ||
       path.includes("/auth/refresh") ||
-      path.includes("/auth/forgot");
+      path.includes("/auth/forgot") ||
+      path.includes("/auth/reset-password");
     if (!onAuth && !_retried) {
       const ok = await tryRefreshSession();
       if (ok) return api<T>(path, options, true);
@@ -179,9 +180,13 @@ export async function requestPasswordReset(email: string) {
   });
 }
 
-export async function resetPassword(token: string, password: string) {
+export async function resetPasswordWithCode(
+  email: string,
+  code: string,
+  password: string
+) {
   return api<{ ok: boolean; message: string }>("/auth/reset-password", {
     method: "POST",
-    body: JSON.stringify({ token, password }),
+    body: JSON.stringify({ email, code, password }),
   });
 }

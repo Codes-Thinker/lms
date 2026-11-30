@@ -22,6 +22,7 @@ import '../../services/office_location_service.dart';
 import '../../services/push_notification_service.dart';
 import '../../widgets/ct_mark.dart';
 import '../shell/app_shell.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -133,11 +134,12 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
-  void _forgotComingSoon(BuildContext context) {
-    context.read<UiProvider>().showSnack(
-          'Forgot password — Coming soon. Ask your admin to set a new password.',
-          tone: AppSnackTone.info,
-        );
+  void _forgotPassword(BuildContext context) {
+    Navigator.of(context).push(
+      AppMotion.fadeSlide(
+        ForgotPasswordScreen(initialEmail: _email.text.trim()),
+      ),
+    );
   }
 
   @override
@@ -398,21 +400,21 @@ class _LoginScreenState extends State<LoginScreen>
                                       child: TextButton(
                                         onPressed: busy
                                             ? null
-                                            : () => _forgotComingSoon(context),
+                                            : () => _forgotPassword(context),
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 4,
-                                            vertical: 8,
+                                            vertical: 10,
                                           ),
                                           minimumSize: Size.zero,
                                           tapTargetSize:
                                               MaterialTapTargetSize.shrinkWrap,
                                         ),
                                         child: const Text(
-                                          'Forgot password? (Coming soon)',
+                                          'Forgot password?',
                                           style: TextStyle(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w600,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
                                             color: AppColors.blue,
                                           ),
                                         ),

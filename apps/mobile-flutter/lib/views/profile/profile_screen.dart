@@ -32,6 +32,7 @@ import '../leave/leave_screen.dart';
 import '../quizzes/quizzes_screen.dart';
 import '../report/report_screen.dart';
 import '../../providers/leave_provider.dart';
+import 'change_password_screen.dart';
 
 /// Profile — AppColors only, consistent spacing & alignment with Home.
 class ProfileScreen extends StatelessWidget {
@@ -703,6 +704,60 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
           ],
+
+          // —— Security ——
+          const SizedBox(height: 24),
+          const _SectionLabel('SECURITY'),
+          const SizedBox(height: 10),
+          Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () {
+                Navigator.of(context).push(
+                  AppMotion.fadeSlide(const ChangePasswordScreen()),
+                );
+              },
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(CupertinoIcons.lock_rotation, color: AppColors.blue),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Change password',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Update with your current password',
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                  ],
+                ),
+              ),
+            ),
+          ),
 
           // —— Account details ——
           const SizedBox(height: 24),

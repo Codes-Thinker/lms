@@ -197,7 +197,8 @@ class ApiClient {
       final isAuthRoute = path.contains('/auth/login') ||
           path.contains('/auth/accept') ||
           path.contains('/auth/refresh') ||
-          path.contains('/auth/forgot');
+          path.contains('/auth/forgot') ||
+          path.contains('/auth/reset-password');
       final hadToken = _token != null && _token!.isNotEmpty;
 
       if (!isAuthRoute &&

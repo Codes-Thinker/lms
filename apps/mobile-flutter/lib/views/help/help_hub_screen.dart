@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +8,7 @@ import '../../core/constants/app_motion.dart';
 import '../../core/notification_router.dart';
 import '../../core/responsive.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/notification_provider.dart';
 import '../ai/ai_coach_screen.dart';
 import '../certificates/certificates_screen.dart';
 import '../fees/fees_screen.dart';
@@ -30,11 +33,23 @@ class _HelpHubScreenState extends State<HelpHubScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (NotificationRouter.takeOpenAdminChat()) {
+        unawaited(
+          context.read<NotificationProvider>().markTypesRead(const ['CHAT']),
+        );
         Navigator.of(context).push(
           AppMotion.fadeSlide(const AdminChatScreen()),
         );
       }
     });
+  }
+
+  void _openAdminChat() {
+    unawaited(
+      context.read<NotificationProvider>().markTypesRead(const ['CHAT']),
+    );
+    Navigator.of(context).push(
+      AppMotion.fadeSlide(const AdminChatScreen()),
+    );
   }
 
   @override
@@ -104,9 +119,7 @@ class _HelpHubScreenState extends State<HelpHubScreen> {
         title: "Chat with Code's Thinker",
         subtitle: 'Direct support, real-time replies',
         icon: CupertinoIcons.chat_bubble_2,
-        onTap: () => Navigator.of(context).push(
-          AppMotion.fadeSlide(const AdminChatScreen()),
-        ),
+        onTap: _openAdminChat,
       ),
       _HelpTile(
         title: 'My progress report',

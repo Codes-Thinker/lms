@@ -62,8 +62,6 @@ apps/api/secrets/
 **/firebase-service-account.json
 config.bat
 
-.env
-.env.*
 !.env.example
 
 # Local private backups (signing keys, env, passwords) — NEVER commit

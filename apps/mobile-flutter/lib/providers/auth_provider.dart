@@ -91,19 +91,73 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<String?> requestPasswordReset(String email) async {
+  /// Returns success message, or throws/returns null with [_error] set via caller.
+  Future<({bool ok, String message})> requestPasswordReset(String email) async {
     try {
       final data = await ApiClient.instance.post(
         '/auth/forgot-password',
         body: {'email': email.trim().toLowerCase()},
         skipAuthRefresh: true,
       ) as Map<String, dynamic>;
-      return data['message']?.toString() ??
-          'If that email is registered, a reset link was sent.';
+      return (
+        ok: true,
+        message: data['message']?.toString() ??
+            'If that email is registered, a reset code was sent.',
+      );
     } on ApiException catch (e) {
-      return ApiErrors.fromApi(e);
+      return (ok: false, message: ApiErrors.fromApi(e));
     } catch (e) {
-      return ApiErrors.friendly(e);
+      return (ok: false, message: ApiErrors.friendly(e));
+    }
+  }
+
+  Future<({bool ok, String message})> resetPasswordWithCode({
+    required String email,
+    required String code,
+    required String password,
+  }) async {
+    try {
+      final data = await ApiClient.instance.post(
+        '/auth/reset-password',
+        body: {
+          'email': email.trim().toLowerCase(),
+          'code': code.trim(),
+          'password': password.trim(),
+        },
+        skipAuthRefresh: true,
+      ) as Map<String, dynamic>;
+      return (
+        ok: true,
+        message: data['message']?.toString() ??
+            'Password updated. You can sign in now.',
+      );
+    } on ApiException catch (e) {
+      return (ok: false, message: ApiErrors.fromApi(e));
+    } catch (e) {
+      return (ok: false, message: ApiErrors.friendly(e));
+    }
+  }
+
+  Future<({bool ok, String message})> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final data = await ApiClient.instance.post(
+        '/auth/change-password',
+        body: {
+          'currentPassword': currentPassword.trim(),
+          'newPassword': newPassword.trim(),
+        },
+      ) as Map<String, dynamic>;
+      return (
+        ok: true,
+        message: data['message']?.toString() ?? 'Password changed successfully',
+      );
+    } on ApiException catch (e) {
+      return (ok: false, message: ApiErrors.fromApi(e));
+    } catch (e) {
+      return (ok: false, message: ApiErrors.friendly(e));
     }
   }
 
@@ -186,13 +240,10 @@ class AuthProvider extends ChangeNotifier {
       }
 
       final logged = AppUser.fromApi(userJson);
-      final expected = _roleApi;
-      if (logged.role != expected && logged.role != 'SUPER_ADMIN') {
-        // Do not reveal the real account type — user must pick the right tab.
-        _error = 'Invalid credentials.';
-        _loading = false;
-        notifyListeners();
-        return false;
+      // Password already verified by API. Wrong Student/Staff/Intern tab used to
+      // look like "password failed" after admin reset — auto-correct the role.
+      if (logged.role != _roleApi && logged.role != 'SUPER_ADMIN') {
+        _loginRole = _mapRole(logged.role);
       }
 
       ApiClient.instance.setToken(token);

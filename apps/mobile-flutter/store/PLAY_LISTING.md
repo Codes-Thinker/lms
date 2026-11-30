@@ -2,8 +2,8 @@
 
 **Play Console app ID:** `4972643227704410547`  
 **Package:** `com.codesthinker.lms.mobile_flutter`  
-**Latest release AAB:** `1.2.3 (5)` — `~/Downloads/CodesThinker-LMS-1.2.3.aab` (Photo Picker; no `READ_MEDIA_IMAGES`)  
-**Previous:** `1.2.2 (4)`  
+**Latest release AAB:** `1.2.4 (6)` — `~/Downloads/CodesThinker-LMS-1.2.4.aab` (navbar + Attend tab + Photo Picker)  
+**Previous:** `1.2.3 (5)`  
 **Privacy:** https://www.codesthinkerlms.site/privacy  
 **Contact:** ayaz@codesthinker.com  
 

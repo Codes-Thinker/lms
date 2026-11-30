@@ -7,6 +7,7 @@ import {
 import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import {
   AcceptInvitationDto,
+  ChangePasswordDto,
   ForgotPasswordDto,
   LoginDto,
   RefreshTokenDto,
@@ -55,6 +56,15 @@ export class AuthController {
   @Post("reset-password")
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.auth.resetPassword(dto);
+  }
+
+  @Post("change-password")
+  @UseGuards(JwtAuthGuard)
+  changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto
+  ) {
+    return this.auth.changePassword(user.sub, dto);
   }
 
   @Get("me")

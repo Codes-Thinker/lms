@@ -35,9 +35,14 @@ export class ForgotPasswordDto {
 }
 
 export class ResetPasswordDto {
+  @IsEmail()
+  email!: string;
+
+  /** 6-digit code from email (or legacy long token). */
   @IsString()
-  @MinLength(20)
-  token!: string;
+  @MinLength(6)
+  @MaxLength(128)
+  code!: string;
 
   @IsString()
   @MinLength(8)
@@ -46,6 +51,21 @@ export class ResetPasswordDto {
     message: "Password must include letters and numbers",
   })
   password!: string;
+}
+
+export class ChangePasswordDto {
+  @IsString()
+  @MinLength(8)
+  @MaxLength(72)
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(72)
+  @Matches(/^(?=.*[A-Za-z])(?=.*\d).+$/, {
+    message: "Password must include letters and numbers",
+  })
+  newPassword!: string;
 }
 
 export class RefreshTokenDto {
