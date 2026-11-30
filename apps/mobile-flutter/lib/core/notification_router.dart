@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../views/attendance/attendance_screen.dart';
 import '../views/certificates/certificates_screen.dart';
 import '../views/course/course_detail_screen.dart';
 import '../views/fees/fee_chat_screen.dart';
@@ -129,21 +128,21 @@ class NotificationRouter {
       (pendingType != null && pendingType!.isNotEmpty);
 
   /// Shell tab for notification type.
-  /// Student: 0 Dashboard · 1 Assignments · 2 Fees · 3 Courses · 4 Profile
+  /// Student: 0 Home · 1 Tasks · 2 Attend · 3 Fees · 4 Profile
   /// Staff/Intern: 0 Home · 1 Tasks · 2 Attend · 3 Help · 4 Profile
   static int tabForType(String? type, {String? event, bool isStudent = true}) {
     final upper = (type ?? '').toUpperCase();
     final ev = (event ?? pendingEvent ?? '').toLowerCase();
     if (ev == 'course_updated' || upper == 'COURSE') {
-      return isStudent ? 3 : 0;
+      return 0; // courses live on Home / pushed detail
     }
     switch (upper) {
       case 'TASK':
         return 1;
       case 'ATTENDANCE':
-        return isStudent ? 4 : 2;
+        return 2;
       case 'FEE':
-        return isStudent ? 2 : 3;
+        return 3;
       case 'CHAT':
         return isStudent ? 4 : 3;
       case 'LEAVE':
@@ -248,12 +247,7 @@ class NotificationRouter {
     }
 
     if (upper == 'ATTENDANCE') {
-      if (isStudent && !isStaff) {
-        nav.push(AppMotion.cover(const AttendanceScreen()));
-        setTabUnderCover();
-      } else {
-        goToTab(tab);
-      }
+      goToTab(tab);
       return;
     }
 

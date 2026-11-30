@@ -16,7 +16,6 @@ import '../../widgets/ai_coach_fab.dart';
 import '../../widgets/app_liquid_nav_bar.dart';
 import '../home/home_screen.dart';
 import '../attendance/attendance_screen.dart';
-import '../course/all_courses_screen.dart';
 import '../fees/fees_screen.dart';
 import '../help/help_hub_screen.dart';
 import '../profile/profile_screen.dart';
@@ -158,13 +157,13 @@ class _AppShellState extends State<AppShell> {
       });
     }
 
-    // Student: Dashboard · Assignments · Fees · All Courses · Profile
-    // Staff/Intern keep Attend + Help (existing workflows).
+    // Student: Home · Tasks · Attend · Fees · Profile (courses stay on Home)
+    // Staff/Intern: Home · Tasks · Attend · Help · Profile
     final pages = <Widget>[
       if (auth.isStaff) const TeacherHomeScreen() else const HomeScreen(),
       const TasksScreen(),
-      if (auth.isStudent) const FeesScreen() else const AttendanceScreen(),
-      if (auth.isStudent) const AllCoursesScreen() else const HelpHubScreen(),
+      const AttendanceScreen(),
+      if (auth.isStudent) const FeesScreen() else const HelpHubScreen(),
       const ProfileScreen(),
     ];
 
@@ -174,7 +173,7 @@ class _AppShellState extends State<AppShell> {
 
     final items = <AppLiquidNavItem>[
       AppLiquidNavItem(
-        label: auth.isStudent ? 'Dashboard' : 'Home',
+        label: 'Home',
         useBrandMark: true,
         badgeCount: tabBadge(0),
       ),
@@ -184,25 +183,18 @@ class _AppShellState extends State<AppShell> {
             ? 'Projects'
             : auth.isStaff
                 ? 'Staff'
-                : 'Assignments',
+                : 'Tasks',
         badgeCount: tabBadge(1),
+      ),
+      AppLiquidNavItem(
+        icon: Icons.fingerprint,
+        label: 'Attend',
+        badgeCount: tabBadge(2),
       ),
       if (auth.isStudent)
         AppLiquidNavItem(
           icon: CupertinoIcons.creditcard_fill,
           label: 'Fees',
-          badgeCount: tabBadge(2),
-        )
-      else
-        AppLiquidNavItem(
-          icon: Icons.fingerprint,
-          label: 'Attend',
-          badgeCount: tabBadge(2),
-        ),
-      if (auth.isStudent)
-        AppLiquidNavItem(
-          icon: CupertinoIcons.book_fill,
-          label: 'Courses',
           badgeCount: tabBadge(3),
         )
       else

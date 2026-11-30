@@ -10,6 +10,7 @@ import '../../core/constants/app_motion.dart';
 import '../../core/responsive.dart';
 import '../../models/course.dart';
 import '../../models/task.dart';
+import '../../providers/attendance_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/course_provider.dart';
 import '../../providers/fee_provider.dart';
@@ -70,12 +71,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final fees = context.read<FeeProvider>();
       final tasks = context.read<TaskProvider>();
       final notes = context.read<NotificationProvider>();
+      final attendance = context.read<AttendanceProvider>();
       await Future.wait([
         courses.fetchEnrolledCourses(),
         courses.fetchReportStats(),
         fees.load(),
         tasks.load(silent: true),
         notes.load(),
+        attendance.loadMine(silent: true),
       ]);
     } catch (_) {
       // Keep last good UI; errors surface via empty/loading states.
@@ -545,10 +548,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   child: Builder(
                     builder: (context) {
                       final attendancePct = courses.overallAttendance;
+                      final attendance = context.watch<AttendanceProvider>();
+                      final uid = auth.user?.id ?? '';
+                      final todayHours = uid.isEmpty
+                          ? '0m'
+                          : AttendanceProvider.formatHours(
+                              attendance.todayMinutesFor(uid),
+                            );
+                      final totalHours = uid.isEmpty
+                          ? '0m'
+                          : AttendanceProvider.formatHours(
+                              attendance.totalMinutesFor(uid),
+                            );
+                      final isIntern = auth.isIntern;
                       final tiles = <Widget>[
                         _pastelStat(
                           icon: CupertinoIcons.doc_on_clipboard_fill,
-                          label: 'Assignments',
+                          label: isIntern ? 'Projects' : 'Assignments',
                           value: '$totalAssigned',
                           badge: taskUnread,
                           onTap: () =>
@@ -563,23 +579,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ),
                         _pastelStat(
                           icon: CupertinoIcons.clock_fill,
-                          label: pending > 0 ? 'Pending' : 'Active',
-                          value: pending > 0
-                              ? '$pending'
-                              : '$inProgress',
-                          badge: pending > 0 ? taskUnread : 0,
-                          onTap: () =>
-                              context.read<UiProvider>().setNavIndex(1),
+                          label: isIntern
+                              ? 'Hours today'
+                              : (pending > 0 ? 'Pending' : 'Active'),
+                          value: isIntern
+                              ? todayHours
+                              : (pending > 0 ? '$pending' : '$inProgress'),
+                          badge: isIntern
+                              ? 0
+                              : (pending > 0 ? taskUnread : 0),
+                          onTap: () => context.read<UiProvider>().setNavIndex(
+                                isIntern ? 2 : 1,
+                              ),
                         ),
                         _pastelStat(
-                          icon: CupertinoIcons.creditcard_fill,
-                          label: fees.feeStatusLabel,
-                          value: feeDue <= 0
-                              ? 'Clear'
-                              : 'Rs ${_fmtMoney(feeDue)}',
-                          badge: feeUnread,
-                          onTap: () =>
-                              context.read<UiProvider>().setNavIndex(2),
+                          icon: isIntern
+                              ? Icons.fingerprint
+                              : CupertinoIcons.creditcard_fill,
+                          label: isIntern ? 'Attend' : fees.feeStatusLabel,
+                          value: isIntern
+                              ? totalHours
+                              : (feeDue <= 0
+                                  ? 'Clear'
+                                  : 'Rs ${_fmtMoney(feeDue)}'),
+                          badge: isIntern ? 0 : feeUnread,
+                          onTap: () => context.read<UiProvider>().setNavIndex(
+                                isIntern ? 2 : 3,
+                              ),
                         ),
                         _pastelStat(
                           icon: CupertinoIcons.person_3_fill,
@@ -629,14 +655,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             ],
                           ),
                           const SizedBox(height: 4),
-                          // Soft secondary line so attendance still visible
                           Align(
                             alignment: Alignment.centerLeft,
                             child: Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text(
-                                'Attendance ${attendancePct.toStringAsFixed(0)}%'
-                                '${admission != '—' ? ' · Joined $admission' : ''}',
+                                isIntern
+                                    ? 'Office hours today $todayHours · Total $totalHours'
+                                    : 'Attendance ${attendancePct.toStringAsFixed(0)}%'
+                                        '${admission != '—' ? ' · Joined $admission' : ''}',
                                 style: const TextStyle(
                                   color: AppColors.muted,
                                   fontSize: 11,

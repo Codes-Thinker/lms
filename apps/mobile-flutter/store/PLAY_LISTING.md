@@ -2,11 +2,17 @@
 
 **Play Console app ID:** `4972643227704410547`  
 **Package:** `com.codesthinker.lms.mobile_flutter`  
-**Version in Closed testing review:** `1.2.2 (4)` — AAB at `~/Downloads/CodesThinker-LMS-1.2.2.aab`  
-**Internal testing (live to testers):** `1.2.2 (4)` (replaced `1.2.0` to clear FGS location declaration)  
+**Latest release AAB:** `1.2.3 (5)` — `~/Downloads/CodesThinker-LMS-1.2.3.aab` (Photo Picker; no `READ_MEDIA_IMAGES`)  
+**Previous:** `1.2.2 (4)`  
 **Privacy:** https://www.codesthinkerlms.site/privacy  
 **Contact:** ayaz@codesthinker.com  
-**Closed testing review login:** `ali@codesthinker.com` / `codesthinker`
+
+### Google Play review / test logins (password for all: `codesthinker`)
+| Role on login screen | Email | Notes |
+|---|---|---|
+| Student | `ali@codesthinker.com` | Courses, fees, tasks |
+| Staff (Teacher) | `hassan@codesthinker.com` | Teaching / classes |
+| Intern | `usman@codesthinker.com` | Intern track |
 
 ## Console
 https://play.google.com/console/u/0/developers/8232273867127029569/app/4972643227704410547/app-dashboard

@@ -94,10 +94,19 @@ class _AppLiquidNavBarState extends State<AppLiquidNavBar> {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    final pad = MediaQuery.sizeOf(context).width < 360 ? 10.0 : 12.0;
+    final mq = MediaQuery.of(context);
+    final bottom = mq.padding.bottom;
+    final compact = mq.size.width < 360;
+    final pad = compact ? 8.0 : 12.0;
+    // System large text was clipping labels ("Assignmen...") — clamp for nav only.
+    final scaler = mq.textScaler.clamp(
+      minScaleFactor: 0.85,
+      maxScaleFactor: 1.05,
+    );
 
-    return Padding(
+    return MediaQuery(
+      data: mq.copyWith(textScaler: scaler),
+      child: Padding(
       padding: EdgeInsets.fromLTRB(pad, 0, pad, bottom > 0 ? bottom : 10),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -107,9 +116,10 @@ class _AppLiquidNavBarState extends State<AppLiquidNavBar> {
             _dragX.value = widget.currentIndex * _itemWidth;
           }
 
-          const height = 64.0;
-          const baseBubbleW = 58.0;
-          const bubbleH = 46.0;
+          final height = compact ? 60.0 : 64.0;
+          final baseBubbleW = (_itemWidth * 0.78).clamp(44.0, 58.0);
+          final bubbleH = compact ? 42.0 : 46.0;
+          final labelSize = compact ? 9.0 : 10.0;
 
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -198,83 +208,95 @@ class _AppLiquidNavBarState extends State<AppLiquidNavBar> {
                                 _go(i);
                               },
                               child: AnimatedScale(
-                                scale: near || selected ? 1.08 : 1.0,
+                                // Keep scale mild so selected labels don't clip.
+                                scale: near || selected ? 1.02 : 1.0,
                                 duration: AppMotion.fast,
                                 curve: Curves.easeOutCubic,
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Stack(
-                                      clipBehavior: Clip.none,
-                                      children: [
-                                        item.useBrandMark
-                                            ? BrandMark(
-                                                size: selected ? 24 : 22,
-                                              )
-                                            : Icon(
-                                                item.icon,
-                                                size: 21,
-                                                color: selected || near
-                                                    ? AppColors.blue
-                                                    : AppColors.muted,
-                                              ),
-                                        if (item.badgeCount > 0)
-                                          Positioned(
-                                            right: -10,
-                                            top: -6,
-                                            child: Container(
-                                              constraints: const BoxConstraints(
-                                                minWidth: 16,
-                                                minHeight: 16,
-                                              ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 4,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.danger,
-                                                borderRadius:
-                                                    BorderRadius.circular(100),
-                                                border: Border.all(
-                                                  color: Colors.white,
-                                                  width: 1.5,
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 2),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          item.useBrandMark
+                                              ? BrandMark(
+                                                  size: selected ? 22 : 20,
+                                                )
+                                              : Icon(
+                                                  item.icon,
+                                                  size: 20,
+                                                  color: selected || near
+                                                      ? AppColors.blue
+                                                      : AppColors.muted,
                                                 ),
-                                              ),
-                                              alignment: Alignment.center,
-                                              child: Text(
-                                                item.badgeCount > 9
-                                                    ? '9+'
-                                                    : '${item.badgeCount}',
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 9,
-                                                  fontWeight: FontWeight.w800,
-                                                  height: 1.1,
+                                          if (item.badgeCount > 0)
+                                            Positioned(
+                                              right: -8,
+                                              top: -5,
+                                              child: Container(
+                                                constraints:
+                                                    const BoxConstraints(
+                                                  minWidth: 15,
+                                                  minHeight: 15,
+                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 3,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.danger,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          100),
+                                                  border: Border.all(
+                                                    color: Colors.white,
+                                                    width: 1.5,
+                                                  ),
+                                                ),
+                                                alignment: Alignment.center,
+                                                child: Text(
+                                                  item.badgeCount > 9
+                                                      ? '9+'
+                                                      : '${item.badgeCount}',
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 8,
+                                                    fontWeight: FontWeight.w800,
+                                                    height: 1.1,
+                                                  ),
                                                 ),
                                               ),
                                             ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      AnimatedDefaultTextStyle(
+                                        duration: AppMotion.fast,
+                                        style: TextStyle(
+                                          fontSize: labelSize,
+                                          fontWeight: selected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          height: 1.1,
+                                          color: selected || near
+                                              ? AppColors.blue
+                                              : AppColors.muted,
+                                        ),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            item.label,
+                                            maxLines: 1,
+                                            softWrap: false,
+                                            textAlign: TextAlign.center,
                                           ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 2),
-                                    AnimatedDefaultTextStyle(
-                                      duration: AppMotion.fast,
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: selected
-                                            ? FontWeight.w700
-                                            : FontWeight.w500,
-                                        color: selected || near
-                                            ? AppColors.blue
-                                            : AppColors.muted,
+                                        ),
                                       ),
-                                      child: Text(
-                                        item.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -288,6 +310,7 @@ class _AppLiquidNavBarState extends State<AppLiquidNavBar> {
             ),
           );
         },
+      ),
       ),
     );
   }

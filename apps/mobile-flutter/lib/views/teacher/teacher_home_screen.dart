@@ -81,6 +81,9 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
     final myTasks = tasks.tasksForUser(staffId);
     final openTasks = myTasks.where((t) => t.status != 'DONE').length;
     final checkedIn = attendance.today.where((m) => m.isCheckedIn).length;
+    final myHours = staffId.isEmpty
+        ? '0m'
+        : AttendanceProvider.formatHours(attendance.todayMinutesFor(staffId));
     final name = auth.user?.name.trim().isNotEmpty == true
         ? auth.user!.name.trim()
         : 'Teacher';
@@ -286,13 +289,15 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
                         SizedBox(width: gap),
                         Expanded(
                           child: _metricCard(
-                            title: 'In office',
-                            count: '$checkedIn',
+                            title: 'Hours today',
+                            count: myHours,
                             tint: const Color(0xFFFFEEF0),
                             accent: const Color(0xFFDC2626),
                             titleSize: titleSize,
                             countSize: countSize,
-                            badge: attendanceUnread,
+                            badge: attendanceUnread > 0
+                                ? attendanceUnread
+                                : checkedIn,
                             onTap: () =>
                                 context.read<UiProvider>().setNavIndex(2),
                           ),

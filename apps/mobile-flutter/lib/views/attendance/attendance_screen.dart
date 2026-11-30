@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -50,7 +52,8 @@ class _AttendanceScreenState extends State<AttendanceScreen>
       userId: userId,
       ui: context.read<UiProvider>(),
     );
-    // Do not freeze the status card while the stream starts — avoids blank/green flicker.
+    // History/hours first, then GPS — silent refresh avoids button/status blink.
+    unawaited(att.loadMine(silent: true));
     await OfficeLocationService.instance.start(userId: userId);
   }
 
@@ -125,7 +128,9 @@ class _AttendanceScreenState extends State<AttendanceScreen>
         ? AppResponsive.pageBottom(context)
         : AppResponsive.shellBottom(context);
 
-    final canCheckIn = attendance.insideGeofence && !_locBusy && !attendance.loading;
+    // Don't tie enablement to loadMine — that caused label flicker.
+    final canCheckIn =
+        attendance.hasGpsFix && attendance.insideGeofence && !_locBusy;
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -165,6 +170,30 @@ class _AttendanceScreenState extends State<AttendanceScreen>
             user?.name ?? '',
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
           ),
+          if (user != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _HoursChip(
+                    label: 'Today',
+                    value: AttendanceProvider.formatHours(
+                      attendance.todayMinutesFor(user.id),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _HoursChip(
+                    label: 'Total hours',
+                    value: AttendanceProvider.formatHours(
+                      attendance.totalMinutesFor(user.id),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(12),
@@ -246,10 +275,12 @@ class _AttendanceScreenState extends State<AttendanceScreen>
           const SizedBox(height: 20),
           if (mine == null)
             AppBtn(
-              loading: attendance.loading || _locBusy || user == null,
-              label: canCheckIn
-                  ? 'Check in, mark attendance'
-                  : 'Go inside office zone to check in',
+              loading: _locBusy || user == null,
+              label: !attendance.hasGpsFix
+                  ? 'Getting location…'
+                  : canCheckIn
+                      ? 'Check in, mark attendance'
+                      : 'Go inside office zone to check in',
               onPressed: canCheckIn ? _checkIn : null,
             )
           else if (mine.isCheckedIn) ...[
@@ -384,18 +415,21 @@ class _AttendanceScreenState extends State<AttendanceScreen>
           ),
           const SizedBox(height: 4),
           if (attendance.history.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                'No attendance records yet. Total attendance: 0.',
-                style: TextStyle(color: AppColors.muted, height: 1.4),
+                user == null
+                    ? 'No attendance records yet.'
+                    : 'No attendance records yet. Total hours: ${AttendanceProvider.formatHours(attendance.totalMinutesFor(user.id))}.',
+                style: const TextStyle(color: AppColors.muted, height: 1.4),
               ),
             )
           else ...[
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                '${attendance.history.length} record${attendance.history.length == 1 ? '' : 's'}',
+                '${attendance.history.length} record${attendance.history.length == 1 ? '' : 's'}'
+                '${user == null ? '' : ' · ${AttendanceProvider.formatHours(attendance.totalMinutesFor(user.id))} total'}',
                 style: const TextStyle(color: AppColors.muted, fontSize: 12),
               ),
             ),
@@ -459,6 +493,47 @@ class _AttendanceScreenState extends State<AttendanceScreen>
               },
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HoursChip extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _HoursChip({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.softBlue,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: const TextStyle(
+              color: AppColors.blueDark,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ],
       ),
     );

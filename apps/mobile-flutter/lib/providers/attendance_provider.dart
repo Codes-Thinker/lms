@@ -32,9 +32,13 @@ class AttendanceMark {
   bool get isCheckedIn => checkOutAt == null && status != 'ABSENT';
   bool get isCheckedOut => checkOutAt != null;
 
-  String get durationLabel {
+  int get durationMinutes {
     final end = checkOutAt ?? DateTime.now();
-    final mins = end.difference(checkInAt).inMinutes;
+    return end.difference(checkInAt).inMinutes.clamp(0, 24 * 60);
+  }
+
+  String get durationLabel {
+    final mins = durationMinutes;
     final h = mins ~/ 60;
     final m = mins % 60;
     if (h <= 0) return '${m}m';
@@ -229,6 +233,36 @@ class AttendanceProvider extends ChangeNotifier {
     }
   }
 
+  /// Minutes worked today for [personId] (open session counts live).
+  int todayMinutesFor(String personId) {
+    final mine = todayFor(personId);
+    if (mine == null || mine.status == 'ABSENT') return 0;
+    return mine.durationMinutes;
+  }
+
+  /// Sum of /attendance/me history + today's open session for [personId].
+  int totalMinutesFor(String personId) {
+    var sum = 0;
+    for (final row in _history) {
+      if (row.status == 'ABSENT') continue;
+      sum += row.durationMinutes;
+    }
+    final todayRow = todayFor(personId);
+    if (todayRow != null && todayRow.status != 'ABSENT') {
+      final alreadyInHistory = _history.any((h) => h.id == todayRow.id);
+      if (!alreadyInHistory) sum += todayRow.durationMinutes;
+    }
+    return sum;
+  }
+
+  static String formatHours(int minutes) {
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    if (h <= 0) return '${m}m';
+    if (m == 0) return '${h}h';
+    return '${h}h ${m}m';
+  }
+
   String autoStatus([DateTime? now]) {
     final n = now ?? DateTime.now();
     final cutoff = DateTime(n.year, n.month, n.day, 10, 5);
@@ -236,12 +270,15 @@ class AttendanceProvider extends ChangeNotifier {
     return 'PRESENT';
   }
 
-  Future<void> loadMine() async {
-    _loading = true;
-    notifyListeners();
+  Future<void> loadMine({bool silent = false}) async {
+    final hadData = _today.isNotEmpty || _history.isNotEmpty;
+    if (!silent || !hadData) {
+      _loading = true;
+      notifyListeners();
+    }
 
     final cached = await LocalCache.getMap(LocalCache.attendanceMine);
-    if (cached != null) {
+    if (cached != null && !hadData) {
       _today
         ..clear()
         ..addAll(
