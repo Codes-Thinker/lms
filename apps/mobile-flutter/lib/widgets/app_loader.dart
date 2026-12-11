@@ -32,6 +32,9 @@ class AppLoadingOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final label = (message != null && message!.trim().isNotEmpty)
+        ? message!.trim()
+        : null;
     return Stack(
       children: [
         child,
@@ -39,8 +42,25 @@ class AppLoadingOverlay extends StatelessWidget {
           Positioned.fill(
             child: ColoredBox(
               color: const Color(0xFF0F172A).withValues(alpha: 0.22),
-              child: const Center(
-                child: AppLoader(size: 52, color: AppColors.blue),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const AppLoader(size: 52, color: AppColors.blue),
+                    if (label != null) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),

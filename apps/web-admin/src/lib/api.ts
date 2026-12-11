@@ -1,5 +1,6 @@
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:4000";
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  "https://lms-lkza.onrender.com";
 
 const TOKEN_KEY = "lms_admin_token";
 const REFRESH_KEY = "lms_admin_refresh";

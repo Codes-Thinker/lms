@@ -17,6 +17,7 @@ import '../../providers/project_provider.dart';
 import '../../providers/task_provider.dart';
 import '../../providers/teaching_provider.dart';
 import '../../providers/ui_provider.dart';
+import '../../services/api_client.dart';
 import '../../services/office_location_service.dart';
 import '../../services/onboarding_prefs.dart';
 import '../../services/push_notification_service.dart';
@@ -125,6 +126,9 @@ class _SplashScreenState extends State<SplashScreen>
     }
 
     if (!mounted) return;
+
+    // Wake API during splash so the first Sign in is less likely to hang.
+    unawaited(ApiClient.instance.pingHealth());
 
     // First install only — skip when opened from a push (deep-link).
     final showOnboarding =

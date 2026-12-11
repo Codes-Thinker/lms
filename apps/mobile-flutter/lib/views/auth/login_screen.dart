@@ -77,12 +77,11 @@ class _LoginScreenState extends State<LoginScreen>
   Future<void> _submit(BuildContext context) async {
     final auth = context.read<AuthProvider>();
     final ui = context.read<UiProvider>();
-    final courses = context.read<CourseProvider>();
-    final tasks = context.read<TaskProvider>();
 
     if (ui.globalLoading) return;
     FocusScope.of(context).unfocus();
-    ui.showLoading();
+    // Visible label so Play reviewers see progress instead of a "frozen" spinner.
+    ui.showLoading('Signing in…');
     try {
       final ok = await auth.login(email: _email.text, password: _password.text);
       if (!context.mounted) return;
@@ -91,29 +90,18 @@ class _LoginScreenState extends State<LoginScreen>
         return;
       }
 
-      final fees = context.read<FeeProvider>();
-      final attendance = context.read<AttendanceProvider>();
-      final notes = context.read<NotificationProvider>();
-      final teaching = context.read<TeachingProvider>();
-      await Future.wait([
-        courses.fetchAll(),
-        tasks.load(),
-        fees.load(),
-        if (auth.isStudent || auth.isIntern)
-          context.read<LeaveProvider>().load(silent: true),
-        attendance.loadMine(),
-        notes.load(),
-        if (auth.isStaff) teaching.load(),
-      ]);
-      await PushNotificationService.instance.registerWithBackend();
+      // Enter the app immediately after auth. Background loads must not block
+      // navigation — a hung courses/fees call looked like Broken Functionality.
       final userId = auth.user?.id;
+      final attendance = context.read<AttendanceProvider>();
       OfficeLocationService.instance.bind(
         attendance,
         userId: userId,
         ui: ui,
       );
       unawaited(OfficeLocationService.instance.start(userId: userId));
-      if (!context.mounted) return;
+      unawaited(_bootstrapAfterLogin(context));
+
       final pendingType = NotificationRouter.pendingType;
       ui.setNavIndex(
         pendingType != null
@@ -132,6 +120,31 @@ class _LoginScreenState extends State<LoginScreen>
     } finally {
       ui.hideLoading();
     }
+  }
+
+  Future<void> _bootstrapAfterLogin(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+    final courses = context.read<CourseProvider>();
+    final tasks = context.read<TaskProvider>();
+    final fees = context.read<FeeProvider>();
+    final attendance = context.read<AttendanceProvider>();
+    final notes = context.read<NotificationProvider>();
+    final teaching = context.read<TeachingProvider>();
+    try {
+      await Future.wait([
+        courses.fetchAll(),
+        tasks.load(),
+        fees.load(),
+        if (auth.isStudent || auth.isIntern)
+          context.read<LeaveProvider>().load(silent: true),
+        attendance.loadMine(),
+        notes.load(),
+        if (auth.isStaff) teaching.load(),
+      ]).timeout(const Duration(seconds: 45));
+    } catch (_) {
+      // Screens refresh on open; never leave the user stuck on login.
+    }
+    unawaited(PushNotificationService.instance.registerWithBackend());
   }
 
   void _forgotPassword(BuildContext context) {
@@ -442,13 +455,23 @@ class _LoginScreenState extends State<LoginScreen>
                                                 BorderRadius.circular(28),
                                           ),
                                         ),
-                                        child: const Text(
-                                          'Sign in',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 16,
-                                          ),
-                                        ),
+                                        child: busy
+                                            ? const SizedBox(
+                                                width: 22,
+                                                height: 22,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  strokeWidth: 2.4,
+                                                  color: Colors.white,
+                                                ),
+                                              )
+                                            : const Text(
+                                                'Sign in',
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 16,
+                                                ),
+                                              ),
                                       ),
                                     ),
                                   ],

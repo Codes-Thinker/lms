@@ -11,8 +11,11 @@ class ApiClient {
   ApiClient._();
   static final ApiClient instance = ApiClient._();
 
-  /// Render free cold-start can take 30–60s.
-  static const Duration requestTimeout = Duration(seconds: 60);
+  /// General API calls. Keep under Play review patience (~cold start).
+  static const Duration requestTimeout = Duration(seconds: 45);
+
+  /// Login / auth must fail fast so the UI never looks frozen to reviewers.
+  static const Duration authTimeout = Duration(seconds: 20);
 
   String? _token;
   UnauthorizedHandler? onUnauthorized;
@@ -69,7 +72,10 @@ class ApiClient {
     String path, {
     Object? body,
     bool skipAuthRefresh = false,
+    Duration? timeout,
   }) async {
+    final isAuth = path.contains('/auth/');
+    final wait = timeout ?? (isAuth ? authTimeout : requestTimeout);
     try {
       final res = await http
           .post(
@@ -77,18 +83,37 @@ class ApiClient {
             headers: _headers(),
             body: body == null ? null : jsonEncode(body),
           )
-          .timeout(requestTimeout);
+          .timeout(wait);
       return _decode(
         res,
         path: path,
         skipAuthRefresh: skipAuthRefresh,
-        retry: () => post(path, body: body, skipAuthRefresh: true),
+        retry: () => post(
+          path,
+          body: body,
+          skipAuthRefresh: true,
+          timeout: timeout,
+        ),
       );
     } on TimeoutException {
       throw ApiException(
         408,
-        'Server waking up / slow network. Wait and try again.',
+        isAuth
+            ? 'Sign-in timed out. Check your connection and try again.'
+            : 'Server waking up / slow network. Wait and try again.',
       );
+    }
+  }
+
+  /// Lightweight wake / reachability check (used on splash).
+  Future<bool> pingHealth() async {
+    try {
+      final res = await http
+          .get(_uri('/health'), headers: _headers(json: false))
+          .timeout(authTimeout);
+      return res.statusCode >= 200 && res.statusCode < 500;
+    } catch (_) {
+      return false;
     }
   }
 

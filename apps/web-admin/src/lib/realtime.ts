@@ -6,12 +6,13 @@ import { getAdminUser, getToken } from "@/lib/api";
 let socket: Socket | null = null;
 
 function apiOrigin(): string {
-  const base = process.env.NEXT_PUBLIC_API_URL || "";
+  const base =
+    process.env.NEXT_PUBLIC_API_URL || "https://lms-lkza.onrender.com";
   try {
     return new URL(base).origin;
   } catch {
     if (typeof window !== "undefined") return window.location.origin;
-    return "";
+    return "https://lms-lkza.onrender.com";
   }
 }
 

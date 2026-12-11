@@ -2,12 +2,14 @@
 
 **Play Console app ID:** `4972643227704410547`  
 **Package:** `com.codesthinker.lms.mobile_flutter`  
-**Latest release AAB:** `1.2.4 (6)` — `~/Downloads/CodesThinker-LMS-1.2.4.aab` (navbar + Attend tab + Photo Picker)  
-**Previous:** `1.2.3 (5)`  
+**Latest release AAB:** `1.2.6 (8)` — login fail-fast + no post-auth hang (Broken Functionality fix)  
+**Previous:** `1.2.5 (7)` / `1.2.4 (6)`  
 **Privacy:** https://www.codesthinkerlms.site/privacy  
 **Contact:** ayaz@codesthinker.com  
+**API (must be online for review):** https://lms-lkza.onrender.com/health  
 
 ### Google Play review / test logins (password for all: `codesthinker`)
+Use these exact emails in Play Console → App content → App access. Do not use `ak@…`.
 | Role on login screen | Email | Notes |
 |---|---|---|
 | Student | `ali@codesthinker.com` | Courses, fees, tasks |

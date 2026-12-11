@@ -16,7 +16,8 @@ type VerifyResult =
   | { valid: false; message: string };
 
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:4000";
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  "https://lms-lkza.onrender.com";
 
 export default function VerifyCertificatePage() {
   const params = useParams<{ code: string }>();

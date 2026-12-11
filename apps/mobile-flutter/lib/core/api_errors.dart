@@ -9,14 +9,18 @@ class ApiErrors {
       return fromApi(error);
     }
     final raw = error.toString().toLowerCase();
-    if (raw.contains('timeout') || raw.contains('waking')) {
-      return 'The server is starting up. Please wait a moment and try again.';
+    if (raw.contains('timeout') ||
+        raw.contains('waking') ||
+        raw.contains('timed out')) {
+      return 'Server is taking too long to respond. Please try again in a moment.';
     }
     if (raw.contains('socket') ||
         raw.contains('network') ||
         raw.contains('failed host') ||
-        raw.contains('connection')) {
-      return 'No internet connection. Check your network and try again.';
+        raw.contains('connection') ||
+        raw.contains('connection refused') ||
+        raw.contains('failed to connect')) {
+      return 'Cannot reach the LMS server. Check your internet and try again.';
     }
     return fallback;
   }

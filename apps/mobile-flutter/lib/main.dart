@@ -220,6 +220,7 @@ class _CodesThinkerAppState extends State<CodesThinkerApp> {
             child: AppSnackHost(
               child: AppLoadingOverlay(
                 loading: ui.globalLoading,
+                message: ui.loadingMessage,
                 child: child ?? const SizedBox.shrink(),
               ),
             ),
