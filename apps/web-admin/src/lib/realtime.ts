@@ -6,13 +6,14 @@ import { getAdminUser, getToken } from "@/lib/api";
 let socket: Socket | null = null;
 
 function apiOrigin(): string {
+  const LIVE = "https://lms-lkza.onrender.com";
+  const raw = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/$/, "");
   const base =
-    process.env.NEXT_PUBLIC_API_URL || "https://lms-lkza.onrender.com";
+    !raw || raw.includes("api.codesthinkerlms.site") ? LIVE : raw;
   try {
     return new URL(base).origin;
   } catch {
-    if (typeof window !== "undefined") return window.location.origin;
-    return "https://lms-lkza.onrender.com";
+    return LIVE;
   }
 }
 

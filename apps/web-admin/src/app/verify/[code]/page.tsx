@@ -15,9 +15,12 @@ type VerifyResult =
     }
   | { valid: false; message: string };
 
+const LIVE_API = "https://lms-lkza.onrender.com";
+const _rawApi = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/$/, "");
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-  "https://lms-lkza.onrender.com";
+  !_rawApi || _rawApi.includes("api.codesthinkerlms.site")
+    ? LIVE_API
+    : _rawApi;
 
 export default function VerifyCertificatePage() {
   const params = useParams<{ code: string }>();

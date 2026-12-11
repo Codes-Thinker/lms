@@ -1,6 +1,15 @@
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-  "https://lms-lkza.onrender.com";
+const LIVE_API = "https://lms-lkza.onrender.com";
+const DEAD_API_HOST = "api.codesthinkerlms.site";
+
+/** Prefer env, but never use the dead custom API host (Vercel still has it set). */
+function resolveApiUrl(): string {
+  const raw = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/$/, "");
+  if (!raw) return LIVE_API;
+  if (raw.includes(DEAD_API_HOST)) return LIVE_API;
+  return raw;
+}
+
+const API_URL = resolveApiUrl();
 
 const TOKEN_KEY = "lms_admin_token";
 const REFRESH_KEY = "lms_admin_refresh";
